@@ -8,6 +8,7 @@ import LocalizedClientLink from "@modules/common/components/localized-client-lin
 import Thumbnail from "@modules/products/components/thumbnail"
 import { getProductPrice } from "@lib/util/get-product-price"
 import { getProductPath } from "@lib/util/product"
+import { isForSale } from "@lib/util/for-sale"
 import { useSiteSettings } from "@lib/context/site-settings-context"
 
 export default function CartCrossSells({ cart }: { cart: HttpTypes.StoreCart }) {
@@ -50,9 +51,8 @@ export default function CartCrossSells({ cart }: { cart: HttpTypes.StoreCart }) 
           queryParams,
         })
 
-        const isSellable = (p: HttpTypes.StoreProduct) =>
-          (p.metadata as any)?.for_sale !== false &&
-          (p.metadata as any)?.for_sale !== "false"
+        // Only products switched on for sale in the admin (off by default).
+        const isSellable = (p: HttpTypes.StoreProduct) => isForSale(p.metadata)
 
         // Filter out products already in cart and products not for sale
         const cartProductIds = new Set(cart.items?.map((i) => i.product_id) || [])

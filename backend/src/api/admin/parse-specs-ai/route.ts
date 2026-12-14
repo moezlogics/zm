@@ -1,4 +1,5 @@
 import { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { isReasoningModel, resolveOpenAIModel } from "../../../lib/openai-model"
 
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const body = (req.body || {}) as { text?: string; fields?: any[] }
@@ -13,7 +14,8 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
   }
 
   const apiKey = process.env.OPENAI_API_KEY
-  const model = process.env.OPENAI_MODEL || process.env.OPENAI_ALT_MODEL || "gpt-4o-mini"
+  // Retired models in .env are swapped for the current light default.
+  const model = resolveOpenAIModel(process.env.OPENAI_MODEL, process.env.OPENAI_ALT_MODEL)
 
   if (!apiKey) {
     return res.status(500).json({ error: "OPENAI_API_KEY is not configured in backend environment." })
@@ -53,7 +55,7 @@ Instructions:
 9. Output ONLY a valid JSON object matching this structure. No explanation, no markdown backticks, no wrap.`
 
   try {
-    const isGpt5 = /^gpt-5/i.test(model) || /^o[0-9]/i.test(model)
+    const isGpt5 = isReasoningModel(model)
 
     const requestBody: Record<string, any> = {
       model,
@@ -65,11 +67,11 @@ Instructions:
     }
 
     if (!isGpt5) {
-      // gpt-4o family — supports temperature; give a generous output cap.
+      // Non-reasoning models — support temperature; give a generous output cap.
       requestBody.temperature = 0.1
       requestBody.max_tokens = 4000
     } else {
-      // gpt-5 family (e.g. gpt-5-mini). CRITICAL: gpt-5 spends part of
+      // Reasoning models (gpt-6-luna, gpt-5*, o*). CRITICAL: they spend part of
       // `max_completion_tokens` on internal REASONING before it emits any
       // visible output. With the old 2000 cap + default (medium) reasoning,
       // the reasoning ate the budget and the JSON was truncated/empty —

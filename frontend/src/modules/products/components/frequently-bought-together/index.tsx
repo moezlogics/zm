@@ -5,6 +5,7 @@ import { PRODUCT_CARD_FIELDS } from "@lib/util/product-card-fields"
 import { HttpTypes } from "@medusajs/types"
 import Product from "../product-preview"
 import FBTClient from "./fbt-client"
+import { isForSale } from "@lib/util/for-sale"
 
 type Props = {
   product: HttpTypes.StoreProduct
@@ -31,8 +32,9 @@ export default async function FrequentlyBoughtTogether({
     ? ((product.metadata as any).fbt_ids as string[])
     : []
 
-  /* Nothing selected → hide the section entirely */
-  if (fbtIds.length === 0) return null
+  /* Nothing selected → hide the section entirely. Buying together only
+     makes sense when this product itself is sold online. */
+  if (fbtIds.length === 0 || !isForSale(product.metadata)) return null
 
   const [region, settings] = await Promise.all([
     getRegion(countryCode),
@@ -61,7 +63,7 @@ export default async function FrequentlyBoughtTogether({
   const productMap = new Map(fetched.map((p) => [p.id, p]))
   const products = fbtIds
     .map((id) => productMap.get(id))
-    .filter(Boolean) as HttpTypes.StoreProduct[]
+    .filter((p): p is HttpTypes.StoreProduct => !!p && isForSale(p.metadata))
 
   if (products.length === 0) return null
 

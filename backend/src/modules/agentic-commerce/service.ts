@@ -2,6 +2,7 @@ import crypto from "crypto"
 import { MedusaService, QueryContext } from "@medusajs/framework/utils"
 import { ChatSession } from "./models/chat-session"
 import { ChatMessage } from "./models/chat-message"
+import { isReasoningModel, lightestEffort, resolveOpenAIModel } from "../../lib/openai-model"
 
 export type AgenticCommerceWebhookEvent = {
   type: "order.created" | "order.updated"
@@ -25,7 +26,7 @@ type ModuleOptions = {
   signatureKey: string
   /** OpenAI API key powering the storefront chatbot. */
   openaiApiKey?: string
-  /** Defaults to gpt-4o-mini — fast, cheap, good for chat. */
+  /** Defaults to gpt-6-luna (src/lib/openai-model.ts) — OpenAI's lightest chat model. */
   openaiModel?: string
   /** Optional system prompt the storefront sends with every chat. */
   systemPrompt?: string
@@ -839,12 +840,14 @@ class AgenticCommerceService extends MedusaService({
         metadata: {},
       }
     }
-    const model = this.options.openaiModel || process.env.OPENAI_MODEL || "gpt-5-mini"
+    // Retired models (e.g. gpt-5-mini, shut down Dec 2026) fall back to the
+    // current light default, gpt-6-luna.
+    const model = resolveOpenAIModel(this.options.openaiModel, process.env.OPENAI_MODEL)
     // gpt-5* on chat-completions: NO custom `temperature` (default only),
     // and `max_tokens` is rejected — must use `max_completion_tokens`.
     // It also spends reasoning tokens internally, so give headroom and
     // keep reasoning light for a snappy/cheap chatbot.
-    const isGpt5 = /^gpt-5/i.test(model)
+    const isGpt5 = isReasoningModel(model)
 
     let messages = [...initialMessages]
     const aggregateMetadata: Record<string, any> = {}
@@ -891,7 +894,9 @@ class AgenticCommerceService extends MedusaService({
               // every round (the user's "bohot slow / itna time sochne
               // mein"). "minimal" emits almost no reasoning tokens → far
               // snappier replies, and frees the token budget for output.
-              { max_completion_tokens: 2000, reasoning_effort: "minimal" }
+              // gpt-6* uses "none" (Chat Completions only allows function
+              // calling with reasoning off), gpt-5* "minimal".
+              { max_completion_tokens: 2000, reasoning_effort: lightestEffort(model) }
             : { temperature: 0.4, max_tokens: 600 }),
         }),
       })

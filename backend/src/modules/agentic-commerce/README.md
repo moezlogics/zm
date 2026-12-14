@@ -14,7 +14,7 @@ Two features in one module:
 
 ```
 OPENAI_API_KEY=sk-...
-OPENAI_MODEL=gpt-4o-mini   # default; tune for cost/quality
+OPENAI_MODEL=gpt-6-luna   # default (lightest); retired models fall back to it
 AGENTIC_COMMERCE_SIGNATURE_KEY=any-strong-random-string
 ```
 
@@ -60,7 +60,7 @@ customize, set `systemPrompt` on the module options in
   options: {
     signatureKey: process.env.AGENTIC_COMMERCE_SIGNATURE_KEY,
     openaiApiKey: process.env.OPENAI_API_KEY,
-    openaiModel: process.env.OPENAI_MODEL || "gpt-4o-mini",
+    openaiModel: process.env.OPENAI_MODEL || "gpt-6-luna",
     systemPrompt: "You are a luxury jewellery concierge. Stay formal and concise.",
   },
 },

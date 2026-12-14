@@ -1,6 +1,7 @@
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Thumbnail from "../../thumbnail"
 import type { ProductCardProps } from "./types"
+import { isForSale } from "@lib/util/for-sale"
 
 /**
  * Shopify Bold style card.
@@ -86,7 +87,7 @@ export default function ShopifyBoldCard({ productPath,
             href={productPath || `/products/${product.handle}`}
             className="w-full text-center text-xs font-bold uppercase tracking-widest bg-neutral-900 text-white py-2.5 hover:bg-neutral-800 transition-colors duration-200"
           >
-            Add to Cart
+            {isForSale(product.metadata) ? "Add to Cart" : "View details"}
           </LocalizedClientLink>
         </div>
       </div>

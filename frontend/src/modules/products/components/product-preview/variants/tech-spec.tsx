@@ -2,6 +2,7 @@ import Image from "next/image"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import Thumbnail from "../../thumbnail"
 import type { ProductCardProps } from "./types"
+import { isForSale } from "@lib/util/for-sale"
 
 /**
  * Tech Spec — electronics / gadgets card.
@@ -120,11 +121,11 @@ export default function TechSpecCard({ productPath,
         {/* CTA bar — appears on hover */}
         <LocalizedClientLink
           href={productPath || `/products/${product.handle}`}
-          aria-label={`Add ${product.title} to cart`}
+          aria-label={isForSale(product.metadata) ? `Add ${product.title} to cart` : `View ${product.title}`}
           className="mt-2 group/cta relative inline-flex items-center justify-center gap-2 h-10 px-4 rounded-md bg-slate-950 text-white text-[11px] font-bold uppercase tracking-[0.18em] overflow-hidden font-mono hover:bg-cyan-500 transition-colors"
         >
           <span className="relative z-[1] inline-flex items-center gap-2">
-            Add to Cart
+            {isForSale(product.metadata) ? "Add to Cart" : "View details"}
             <i className="ph-bold ph-arrow-right text-[12px] transition-transform duration-300 group-hover/cta:translate-x-1" aria-hidden />
           </span>
           <span
