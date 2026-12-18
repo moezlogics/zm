@@ -28,9 +28,7 @@ type Props = {
    */
   template?: SpecTemplate | null
   /**
-   * Ad unit rendered BETWEEN rows of the spec grid. The same node is
-   * placed at two depths so a long spec sheet — often the part of the
-   * page a shopper spends most time on — isn't a single unbroken block.
+   * Ad unit rendered once, AFTER the spec tables (not between them).
    * Passed as a node (not a component) so this file stays ad-agnostic.
    */
   adSlot?: React.ReactNode
@@ -103,7 +101,7 @@ export default function SpecSheet({
 
       {groups.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 md:gap-3 items-start">
-          {groups.map((g, idx) => (
+          {groups.map((g) => (
             <React.Fragment key={g.name}>
               <section
                 className="flex flex-col border border-line/50 rounded-lg overflow-hidden bg-white"
@@ -135,18 +133,15 @@ export default function SpecSheet({
                 </dl>
               </section>
 
-              {/* Between spec-group rows. The grid is 2-up on desktop, so
-                  indexes 1 and 5 land after the first and third rows. Only
-                  fires when the sheet is actually long enough to need a
-                  break. */}
-              {adSlot && (idx === 1 || idx === 5) && groups.length > idx + 1 && (
-                <div className="col-span-1 md:col-span-2 my-2">{adSlot}</div>
-              )}
 
             </React.Fragment>
           ))}
         </div>
       )}
+
+      {/* ONE ad, after all the spec tables — never between them, so the
+          specification sheet reads as a single unbroken block. */}
+      {adSlot && groups.length > 0 && <div className="my-1">{adSlot}</div>}
 
       {boxItems.length > 0 && (
         <section className="flex flex-col border border-line/50 rounded-lg overflow-hidden bg-white">
