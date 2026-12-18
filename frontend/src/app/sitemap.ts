@@ -189,7 +189,11 @@ function entry(
 
   return {
     url: `${baseUrl.replace(/\/+$/, "")}${cleaned}`,
-    lastModified: lastModified ? new Date(lastModified) : new Date(),
+    // No date known → no lastmod at all. Never fall back to "now": that
+    // stamps every request time on the URL, which Google learns to ignore.
+    ...(lastModified && !isNaN(new Date(lastModified).getTime())
+      ? { lastModified: new Date(lastModified) }
+      : {}),
     changeFrequency,
     priority,
   }
@@ -217,18 +221,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const countryCodes = await getCountryCodes()
   const entries: Entry[] = []
 
-  // 1. Static paths
-  for (const path of STATIC_PATHS) {
-    entries.push(
-      entry(
-        baseUrl,
-        path || "/",
-        new Date(),
-        path === "" ? "daily" : "weekly",
-        path === "" ? 1.0 : 0.7
-      )
-    )
+  // Latest real content change per listing page — filled in below from DB
+  // `updated_at` values, then used as the static pages' lastmod.
+  const latest = (dates: any[]): Date | undefined => {
+    let max = 0
+    for (const d of dates) {
+      const t = d ? new Date(d).getTime() : NaN
+      if (Number.isFinite(t) && t > max) max = t
+    }
+    return max ? new Date(max) : undefined
   }
+  let latestProduct: Date | undefined
+  let latestPost: Date | undefined
+  let latestBrand: Date | undefined
 
   try {
     const [
@@ -293,6 +298,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       )
     }
 
+    latestPost = latest(posts.map((p: any) => p.updated_at || p.published_at))
+    latestBrand = latest(brands.map((b: any) => b.updated_at))
+
     // 6. Blog categories
     const categories = blogCatsData || []
     for (const cat of categories) {
@@ -327,9 +335,31 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       )
     }
 
+    latestProduct = latest(filteredProducts.map((p: any) => p.updated_at))
   } catch (e) {
     console.error("[sitemap] parallel fetching failed", e)
   }
+
+  // 1. Static paths (listed first). Home / store change when a product
+  // changes, blog index when a post does, brands when a brand does.
+  // Legal / info pages have no tracked edit date, so they get no lastmod.
+  const staticLastmod: Record<string, Date | undefined> = {
+    "": latest([latestProduct, latestPost]),
+    "/store": latestProduct,
+    "/blog": latestPost,
+    "/brands": latest([latestBrand, latestProduct]),
+  }
+  entries.unshift(
+    ...STATIC_PATHS.map((path) =>
+      entry(
+        baseUrl,
+        path || "/",
+        staticLastmod[path],
+        path === "" ? "daily" : "weekly",
+        path === "" ? 1.0 : 0.7
+      )
+    )
+  )
 
   return entries
 }

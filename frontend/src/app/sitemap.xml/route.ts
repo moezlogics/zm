@@ -17,12 +17,11 @@ export async function GET() {
     .map(
       (e) => `
   <url>
-    <loc>${e.url}</loc>
-    <lastmod>${
+    <loc>${e.url}</loc>${
       e.lastModified
-        ? new Date(e.lastModified).toISOString()
-        : new Date().toISOString()
-    }</lastmod>
+        ? `\n    <lastmod>${new Date(e.lastModified).toISOString()}</lastmod>`
+        : ""
+    }
     <changefreq>${e.changeFrequency || "weekly"}</changefreq>
     <priority>${e.priority || 0.7}</priority>
   </url>`
